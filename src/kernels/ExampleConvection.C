@@ -1,51 +1,41 @@
-//* This file is part of the MOOSE framework
-//* https://mooseframework.inl.gov
-//*
-//* All rights reserved, see COPYRIGHT for full restrictions
-//* https://github.com/idaholab/moose/blob/master/COPYRIGHT
-//*
-//* Licensed under LGPL 2.1, please see LICENSE for details
-//* https://www.gnu.org/licenses/lgpl-2.1.html
-
 #include "ExampleConvection.h"
 
-/**
- * All MOOSE based object classes you create must be registered using this macro.  The first
- * argument is the name of the App you entered in when running the stork.sh script with an "App"
- * suffix. If you ran "stork.sh Example", then the argument here becomes "ExampleApp". The second
- * argument is the name of the C++ class you created.
- */
+// Don't forget to register your object with MOOSE
 registerMooseObject("BabblerApp", ExampleConvection);
 
-/**
- * This function defines the valid parameters for
- * this Kernel and their default values
- */
 InputParameters
 ExampleConvection::validParams()
 {
   InputParameters params = Kernel::validParams();
-  params.addRequiredParam<RealVectorValue>("velocity", "Velocity Vector");
+
+  // Here we specify a new parameter for our kernel allowing users to indicate which other
+  // variable they want to be coupled into this kernel from an input file.
+  params.addRequiredCoupledVar(
+      "some_variable", "The gradient of this variable will be used as the velocity vector.");
+
   return params;
 }
 
 ExampleConvection::ExampleConvection(const InputParameters & parameters)
-  : // You must call the constructor of the base class first
-    Kernel(parameters),
-    _velocity(getParam<RealVectorValue>("velocity"))
+  : Kernel(parameters),
+    // using the user-specified name for the coupled variable, retrieve and store a reference to the
+    // coupled variable.
+    _grad_some_variable(coupledGradient("some_variable"))
 {
 }
 
 Real
 ExampleConvection::computeQpResidual()
 {
-  // velocity * _grad_u[_qp] is actually doing a dot product
-  return _test[_i][_qp] * (_velocity * _grad_u[_qp]);
+  // Implement the weak form equations using the coupled variable instead of the constant
+  // parameter 'velocity' used in example 2.
+  return _test[_i][_qp] * (_grad_some_variable[_qp] * _grad_u[_qp]);
 }
 
 Real
 ExampleConvection::computeQpJacobian()
 {
-  // the partial derivative of _grad_u is just _grad_phi[_j]
-  return _test[_i][_qp] * (_velocity * _grad_phi[_j][_qp]);
+  // Implement the Jacobian using the coupled variable instead of the 'velocity'
+  // constant parameter used in example 2.
+  return _test[_i][_qp] * (_grad_some_variable[_qp] * _grad_phi[_j][_qp]);
 }

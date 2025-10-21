@@ -59,4 +59,5 @@ private:
    * computing dot products.
    */
   RealVectorValue _velocity;
+  const VariableGradient & _grad_some_variable;
 };
